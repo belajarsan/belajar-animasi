@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animasi Kembang Api Kemerdekaan</title>
+    <style>
+        /* --- CSS Styling --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000; /* Latar belakang hitam malam */
+            overflow: hidden; /* Mencegah scrollbar */
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #canvas {
+            display: block;
+            width: 80%;
+            height: 60%;
+        }
+
+        /* Styling untuk teks tulisan (tersembunyi secara default) */
+        #greeting-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Arial Black', sans-serif;
+            font-size: 3; /* Ukuran font responsif */
+            color: transparent;
+            background: linear-gradient(45deg, #ff0000, #ffffff, #ff0000);
+            background-clip: text;
+            -webkit-background-clip: text;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            animation: textGlow 3s infinite alternate;
+            pointer-events: none; /* Tidak mengganggu klik */
+            text-align: center;
+            line-height: 1.2;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        @keyframes textGlow {
+            0% { text-shadow: 0 0 10px #d81111, 0 0 20px #ff0000; }
+            100% { text-shadow: 0 0 20px #ffffff, 0 0 30px #ffffff, 0 0 40px #ff0000; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas"></canvas>
+    <div id="greeting-text">SELAMAT MEMPERINGATI<br>HARI KEMERDEKAAN<br>INDONESIA<br>"Kemerdekaan bukanlah hadiah dari penjajah, melainkan buah dari tumpah darah, air mata, dan pengorbanan para pahlawan bangsa. Mari jaga dan rawat kemerdekaan ini dengan persatuan."
+    <br><br>BY:Nur Hasan Said Saputra</div>
+
+
+    <script>
+        // --- JavaScript Animasi ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const greetingText = document.getElementById('greeting-text');
+        
+        let width, height, cx, cy;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            cx = width / 2;
+            cy = height / 2;
+        }
+
+        // Mengatur ukuran canvas saat jendela diubah
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- Konfigurasi Kembang Api ---
+        const particleCount = 150;
+        const gravity = 0.05;
+        const friction = 0.96;
+        const colors = [
+            '#ff0000', // Merah
+            '#ffffff', // Putih
+            '#ff6961', // Merah muda cerah
+            '#ffcccc'  // Putih pudar
+        ];
+
+        // Kelas Partikel
+        class Particle {
+            constructor(x, y, color, angle, speed, isText) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.radius = Math.random() * 2 + 1; // Ukuran partikel acak
+                this.angle = angle;
+                this.speed = speed;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1.0; // Durasi hidup partikel (1.0 = baru, 0.0 = mati)
+                this.isText = isText;
+            }
+
+            update() {
+                this.vy += gravity; // Terapkan gravitasi
+                this.vx *= friction; // Terapkan gesekan (melambat seiring waktu)
+                this.vy *= friction;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= 0.015; // Partikel memudar seiring waktu
+            }
+
+            draw() {
+                ctx.globalAlpha = Math.max(0, this.life); // Atur transparansi
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.globalAlpha = 1.0; // Reset transparansi
+            }
+        }
+
+        // Kelas Kembang Api
+        class Firework {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * width; // Posisi horizontal acak
+                this.y = height + 10; // Mulai dari bawah layar
+                this.targetY = cy + (Math.random() - 0.5) * 200; // Target ketinggian acak di dekat tengah
+                this.speedY = -(Math.random() * 5 + 8); // Kecepatan vertikal ke atas
+                this.particles = [];
+                this.exploded = false;
+            }
+
+            update() {
+                if (!this.exploded) {
+                    this.y += this.speedY; // Gerakkan kembang api ke atas
+                    // Jika mendekati target ketinggian, meletus
+                    if (this.y <= this.targetY) {
+                        this.explode();
+                        this.exploded = true;
+                    }
+                }
+
+                // Perbarui partikel
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    this.particles[i].update();
+                    if (this.particles[i].life <= 0) {
+                        this.particles.splice(i, 1); // Hapus partikel yang sudah mati
+                    }
+                }
+            }
+
+            explode() {
+                for (let i = 0; i < particleCount; i++) {
+                    const angle = (Math.PI * 2) * (i / particleCount);
+                    const speed = Math.random() * 5 + 2;
+                    this.particles.push(new Particle(this.x, this.y, colors[i % colors.length], angle, speed, false));
+                }
+            }
+
+            draw() {
+                // Gambar ekor kembang api
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + 5);
+                ctx.lineTo(this.x, this.y + 20);
+                ctx.strokeStyle = 'white';
+                ctx.stroke();
+
+                // Gambar partikel
+                for (const particle of this.particles) {
+                    particle.draw();
+                }
+            }
+        }
+
+        // --- Fungsi Animasi Utama ---
+        let fireworks = [];
+
+        function animate() {
+            // Hapus canvas dan gambar latar belakang hitam semi-transparan untuk jejak
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.15)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            // Buat kembang api baru secara berkala
+            if (Math.random() < 0.05) {
+                fireworks.push(new Firework());
+            }
+
+            // Perbarui dan gambar setiap kembang api
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                fireworks[i].update();
+                fireworks[i].draw();
+
+                // Jika kembang api utama sudah hilang dan partikelnya sudah mati, hapus
+                if (fireworks[i].exploded && fireworks[i].particles.length === 0) {
+                    fireworks.splice(i, 1);
+                }
+            }
+            
+            // Tampilkan teks setelah beberapa saat (misalnya setelah 5 detik)
+            // Kami melakukan ini dengan mengubah opacity CSS dari elemen #greeting-text
+            if (fireworks.length > 5) { // Mulai tampilkan setelah beberapa kembang api terpicu
+                 greetingText.style.opacity = 1; 
+            }
+
+            requestAnimationFrame(animate); // Jalankan loop animasi
+        }
+
+        // --- Mulai Animasi ---
+        animate();
+
+    </script>
+</body>
+</html>
